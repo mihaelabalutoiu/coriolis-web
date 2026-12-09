@@ -610,14 +610,14 @@ class WizardPage extends React.Component<Props, State> {
     providerName: ProviderTypes;
   }) {
     const { field, type, parentFieldName, providerName } = opts;
-    // Only prune after a user change, not during the initial options loading.
-    // If a newer options request is still loading (ex.: the field was changed
-    // again), the listed options are not final yet, so leave it to that one.
+    // Prune after this options call. A missing field means the options were
+    // loaded for restored data. If a newer options request is still loading,
+    // that request prunes.
     const isLoadingNewerOptions =
       type === "source"
         ? providerStore.sourceOptionsSecondaryLoading
         : providerStore.destinationOptionsSecondaryLoading;
-    if (!field || isLoadingNewerOptions) {
+    if (isLoadingNewerOptions) {
       return;
     }
     const data =
@@ -627,7 +627,7 @@ class WizardPage extends React.Component<Props, State> {
     const prunedValues = getStaleRelistDependentValues({
       providerName,
       type,
-      fieldName: parentFieldName || field.name,
+      fieldName: field ? parentFieldName || field.name : "",
       schema:
         type === "source"
           ? providerStore.sourceSchema

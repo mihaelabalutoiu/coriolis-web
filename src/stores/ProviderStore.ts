@@ -122,8 +122,14 @@ export const getStaleRelistDependentValues = (config: {
   const providerWithEnvOptions = configLoader.config.extraOptionsApiCalls.find(
     p => p.name === providerName && p.types.find(t => t === type),
   );
+  if (!providerWithEnvOptions?.relistDependentFields) {
+    return null;
+  }
+  // An empty field name means the options were loaded without a field change
+  // (for example, when restoring the wizard state), so the dependents still
+  // need to be filtered against the listed options.
   if (
-    !providerWithEnvOptions?.relistDependentFields ||
+    fieldName &&
     !providerWithEnvOptions.relistFields?.find(fn => fn === fieldName)
   ) {
     return null;

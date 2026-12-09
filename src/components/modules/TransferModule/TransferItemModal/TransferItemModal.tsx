@@ -126,6 +126,8 @@ type State = {
   sourceData: any;
   deployData: any;
   updateDisabled: boolean;
+  sourceOptionsReloadFailed: boolean;
+  destinationOptionsReloadFailed: boolean;
   updating: boolean;
   selectedNetworks: NetworkMap[];
   defaultStorage: { value: string | null; busType?: string | null } | undefined;
@@ -145,6 +147,8 @@ class TransferItemModal extends React.Component<Props, State> {
     sourceData: {},
     deployData: {},
     updateDisabled: false,
+    sourceOptionsReloadFailed: false,
+    destinationOptionsReloadFailed: false,
     updating: false,
     selectedNetworks: [],
     defaultStorage: undefined,
@@ -579,9 +583,31 @@ class TransferItemModal extends React.Component<Props, State> {
         envData,
         requiresWindowsImage: this.requiresWindowsImage,
       })
-      .then(() => {
-        this.pruneStaleRelistDependentValues({ field, type, parentFieldName });
-      });
+      .then(
+        () => {
+          this.pruneStaleRelistDependentValues({
+            field,
+            type,
+            parentFieldName,
+          });
+          if (type === "source") {
+            this.setState({ sourceOptionsReloadFailed: false });
+          } else {
+            this.setState({ destinationOptionsReloadFailed: false });
+          }
+        },
+        () => {
+          // A failed reload leaves the listed options stale, so the update
+          // must stay disabled until a reload succeeds.
+          if (field) {
+            if (type === "source") {
+              this.setState({ sourceOptionsReloadFailed: true });
+            } else {
+              this.setState({ destinationOptionsReloadFailed: true });
+            }
+          }
+        },
+      );
     if (type === "destination") {
       networkStore.loadNetworks(endpoint.id, envData, { cache: true });
       if (this.hasStorageMap()) {
@@ -662,20 +688,27 @@ class TransferItemModal extends React.Component<Props, State> {
   isUpdateDisabled() {
     const isDestFailed =
       this.props.type === "transfer" && this.state.destinationFailedMessage;
-    return this.state.updateDisabled || isDestFailed;
+    return (
+      this.state.updateDisabled ||
+      isDestFailed ||
+      this.state.sourceOptionsReloadFailed ||
+      this.state.destinationOptionsReloadFailed
+    );
   }
 
   isLoadingDestOptions() {
     return (
       providerStore.destinationSchemaLoading ||
-      providerStore.destinationOptionsPrimaryLoading
+      providerStore.destinationOptionsPrimaryLoading ||
+      providerStore.destinationOptionsSecondaryLoading
     );
   }
 
   isLoadingSourceOptions() {
     return (
       providerStore.sourceSchemaLoading ||
-      providerStore.sourceOptionsPrimaryLoading
+      providerStore.sourceOptionsPrimaryLoading ||
+      providerStore.sourceOptionsSecondaryLoading
     );
   }
 
