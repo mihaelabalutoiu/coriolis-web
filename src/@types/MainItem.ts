@@ -14,7 +14,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import type { Execution } from "./Execution";
 import type { Instance, InstanceScript, UserScriptPhase } from "./Instance";
-import type { NetworkMap } from "./Network";
+import type {
+  MappingAdditionalProviderProperties,
+  NetworkMap,
+} from "./Network";
 import type { StorageMap } from "./Endpoint";
 import { Task } from "./Task";
 
@@ -37,7 +40,17 @@ export type UpdateData = {
   uploadedScripts: InstanceScript[];
   removedScripts: InstanceScript[];
 };
-type NetworkMapSecurityGroups = { id: string; security_groups?: string[] };
+type NetworkMapSecurityGroups = {
+  id: string;
+  security_groups?: string[];
+  additional_provider_properties?: MappingAdditionalProviderProperties;
+};
+// NOTE: `network_map` values may also be objects of this form, which carry
+// provider-specific properties (e.g. `nic_model`) for the mapping.
+export type NetworkMapDestination = {
+  destination: string;
+  additional_provider_properties?: MappingAdditionalProviderProperties;
+};
 type NetworkMapSourceDest = {
   [prop: string]: {
     source_network: string;
@@ -53,17 +66,20 @@ export const isNetworkMapSourceDest = (n: any): n is NetworkMapSourceDest =>
 export type TransferNetworkMap =
   | NetworkMapSourceDest
   | string
-  | NetworkMapSecurityGroups;
+  | NetworkMapSecurityGroups
+  | NetworkMapDestination;
 export type StorageMapping = {
   backend_mappings: {
     destination: string;
     source: string;
+    additional_provider_properties?: MappingAdditionalProviderProperties;
   }[];
   default: string | null;
   disk_mappings:
     | {
         destination: string;
         disk_id: string;
+        additional_provider_properties?: MappingAdditionalProviderProperties;
       }[]
     | null;
 };
