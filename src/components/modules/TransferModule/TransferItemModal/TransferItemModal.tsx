@@ -243,6 +243,11 @@ class TransferItemModal extends React.Component<Props, State> {
       if (busTypeInfo.busType) {
         newStorageMap.targetBusType = busTypeInfo.busType;
       }
+      // NOTE: only used for displaying the mapping's properties.
+      const properties = NetworkUtils.getNetworkMapProperties(mapping);
+      if (properties) {
+        newStorageMap.targetAdditionalProviderProperties = properties;
+      }
       return newStorageMap;
     };
     const backendMappings = currentStorage?.backend_mappings || [];
