@@ -243,7 +243,6 @@ class TransferItemModal extends React.Component<Props, State> {
       if (busTypeInfo.busType) {
         newStorageMap.targetBusType = busTypeInfo.busType;
       }
-      // NOTE: only used for displaying the mapping's properties.
       const properties = NetworkUtils.getNetworkMapProperties(mapping);
       if (properties) {
         newStorageMap.targetAdditionalProviderProperties = properties;
@@ -272,6 +271,10 @@ class TransferItemModal extends React.Component<Props, State> {
         existingMapping.target = mapping.target;
         if (mapping.targetBusType !== undefined) {
           existingMapping.targetBusType = mapping.targetBusType;
+        }
+        if (mapping.targetAdditionalProviderProperties !== undefined) {
+          existingMapping.targetAdditionalProviderProperties =
+            mapping.targetAdditionalProviderProperties;
         }
       } else {
         storageMap.push(mapping);
@@ -834,13 +837,16 @@ class TransferItemModal extends React.Component<Props, State> {
     const previousMapping = this.state.selectedNetworks.find(
       n => n.sourceNic.network_name === changeObject.nic.network_name,
     );
+    // NOTE: an empty object means that the user removed all the properties.
     const existingProperties =
-      previousMapping?.targetAdditionalProviderProperties ??
-      NetworkUtils.getNetworkMapProperties(
-        (this.props.transfer.network_map as any)?.[
-          changeObject.nic.network_name
-        ],
-      );
+      changeObject.additionalProviderProperties !== undefined
+        ? changeObject.additionalProviderProperties
+        : (previousMapping?.targetAdditionalProviderProperties ??
+          NetworkUtils.getNetworkMapProperties(
+            (this.props.transfer.network_map as any)?.[
+              changeObject.nic.network_name
+            ],
+          ));
     const updatedMapping: NetworkMap = {
       sourceNic: changeObject.nic,
       targetNetwork: changeObject.network,
@@ -1027,6 +1033,7 @@ class TransferItemModal extends React.Component<Props, State> {
         onChange={mapping => {
           this.handleStorageChange(mapping);
         }}
+        propertyFields={providerStore.storageMappingPropertyFields}
         style={{ padding: "32px 32px 0 32px", width: "calc(100% - 64px)" }}
         titleWidth={this.state.width === "normal" ? 160 : 320}
         onScrollableRef={ref => {
@@ -1046,6 +1053,8 @@ class TransferItemModal extends React.Component<Props, State> {
         onChange={change => {
           this.handleNetworkChange(change);
         }}
+        propertyFields={providerStore.networkMappingPropertyFields}
+        layout="modal"
         selectedNetworks={this.getSelectedNetworks()}
         style={{ padding: "32px 32px 0 32px", width: "calc(100% - 64px)" }}
         titleWidth={this.state.width === "normal" ? 160 : 320}
