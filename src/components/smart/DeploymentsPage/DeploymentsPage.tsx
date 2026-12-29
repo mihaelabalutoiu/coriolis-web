@@ -26,7 +26,7 @@ import AlertModal from "@src/components/ui/AlertModal";
 import projectStore from "@src/stores/ProjectStore";
 import deploymentStore from "@src/stores/DeploymentStore";
 import endpointStore from "@src/stores/EndpointStore";
-import notificationStore from "@src/stores/NotificationStore";
+import { alertBulkAction } from "@src/utils/BulkActionUtils";
 import configLoader from "@src/utils/Config";
 
 import { ThemePalette } from "@src/components/Theme";
@@ -139,22 +139,26 @@ class DeploymentsPage extends React.Component<Props, State> {
   }
 
   cancelSelectedDeployments() {
+    const requests: Promise<void>[] = [];
     this.state.selectedDeployments.forEach(deployment => {
       const status = this.getStatus(deployment.id);
       if (status === "RUNNING" || status === "AWAITING_MINION_ALLOCATIONS") {
-        deploymentStore.cancel(deployment.id);
+        requests.push(deploymentStore.cancel(deployment.id));
       }
     });
-    notificationStore.alert("Canceling deployments");
+    alertBulkAction({
+      requests,
+      message: "Canceling deployments",
+      getPartialMessage: count => `Canceling ${count} deployments`,
+    });
     this.setState({ showCancelDeploymentModal: false });
   }
 
   async recreateDeployments() {
-    notificationStore.alert("Recreating deployments");
     this.setState({ showRecreateDeploymentsModal: false });
 
-    await Promise.all(
-      this.state.selectedDeployments.map(async deployment => {
+    await alertBulkAction({
+      requests: this.state.selectedDeployments.map(async deployment => {
         if (deployment.transfer_id) {
           await deploymentStore.deployTransfer({
             transferId: deployment.transfer_id,
@@ -169,7 +173,9 @@ class DeploymentsPage extends React.Component<Props, State> {
           await deploymentStore.recreateFullCopy(deployment as any);
         }
       }),
-    );
+      message: "Recreating deployments",
+      getPartialMessage: count => `Recreating ${count} deployments`,
+    });
 
     deploymentStore.getDeployments();
   }

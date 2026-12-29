@@ -29,6 +29,7 @@ import type { DropdownAction } from "@src/components/ui/Dropdowns/ActionDropdown
 import projectStore from "@src/stores/ProjectStore";
 import userStore from "@src/stores/UserStore";
 
+import { alertBulkAction } from "@src/utils/BulkActionUtils";
 import configLoader from "@src/utils/Config";
 import { MinionPool } from "@src/@types/MinionPool";
 
@@ -42,7 +43,6 @@ import MinionPoolListItem from "@src/components/modules/MinionModule/MinionPoolL
 import { ThemePalette } from "@src/components/Theme";
 import AlertModal from "@src/components/ui/AlertModal";
 import MinionPoolConfirmationModal from "@src/components/modules/MinionModule/MinionPoolConfirmationModal";
-import notificationStore from "@src/stores/NotificationStore";
 import ObjectUtils from "@src/utils/ObjectUtils";
 import emptyListImage from "./images/minion-pool-empty-list.svg";
 
@@ -252,12 +252,13 @@ class MinionPoolsPage extends React.Component<Props, State> {
     const pools = this.getMinionsThatCanBe("allocated");
 
     const plural = pools.length === 1 ? "" : "s";
-    notificationStore.alert(`Allocating minion pool${plural}...`);
-    await Promise.all(
-      pools.map(minionPool =>
+    await alertBulkAction({
+      requests: pools.map(minionPool =>
         minionPoolStore.runAction(minionPool.id, "allocate"),
       ),
-    );
+      message: `Allocating minion pool${plural}...`,
+      getPartialMessage: count => `Allocating ${count} minion pools...`,
+    });
     await minionPoolStore.loadMinionPools();
   }
 
@@ -273,24 +274,26 @@ class MinionPoolsPage extends React.Component<Props, State> {
     });
     const pools = this.getMinionsThatCanBe("deallocated");
     const plural = pools.length === 1 ? "" : "s";
-    notificationStore.alert(`Deallocating minion pool${plural}...`);
-    await Promise.all(
-      pools.map(minionPool =>
+    await alertBulkAction({
+      requests: pools.map(minionPool =>
         minionPoolStore.runAction(minionPool.id, "deallocate", { force }),
       ),
-    );
+      message: `Deallocating minion pool${plural}...`,
+      getPartialMessage: count => `Deallocating ${count} minion pools...`,
+    });
     await minionPoolStore.loadMinionPools();
   }
 
   async handleRefreshAction() {
     const pools = this.getMinionsThatCanBe("refreshed");
     const plural = pools.length === 1 ? "" : "s";
-    notificationStore.alert(`Refreshing minion pool${plural}...`);
-    await Promise.all(
-      pools.map(minionPool =>
+    await alertBulkAction({
+      requests: pools.map(minionPool =>
         minionPoolStore.runAction(minionPool.id, "refresh"),
       ),
-    );
+      message: `Refreshing minion pool${plural}...`,
+      getPartialMessage: count => `Refreshing ${count} minion pools...`,
+    });
     await minionPoolStore.loadMinionPools();
   }
 

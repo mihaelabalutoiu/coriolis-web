@@ -37,9 +37,9 @@ import deploymentStore from "@src/stores/DeploymentStore";
 import scheduleStore from "@src/stores/ScheduleStore";
 import instanceStore from "@src/stores/InstanceStore";
 import endpointStore from "@src/stores/EndpointStore";
-import notificationStore from "@src/stores/NotificationStore";
 
 import { ThemePalette } from "@src/components/Theme";
+import { alertBulkAction } from "@src/utils/BulkActionUtils";
 import configLoader from "@src/utils/Config";
 import { TransferItem } from "@src/@types/MainItem";
 import userStore from "@src/stores/UserStore";
@@ -149,27 +149,31 @@ class TransfersPage extends React.Component<Props, State> {
   }
 
   executeSelectedTransfers(fields: Field[]) {
+    const requests: Promise<void>[] = [];
     this.state.selectedTransfers.forEach(transfer => {
       const actualTransfer = transferStore.transfers.find(
         r => r.id === transfer.id,
       );
       if (actualTransfer && this.isExecuteEnabled(actualTransfer)) {
-        transferStore.execute(transfer.id, fields);
+        requests.push(transferStore.execute(transfer.id, fields));
       }
     });
-    notificationStore.alert("Executing selected transfers");
+    alertBulkAction({
+      requests,
+      message: "Executing selected transfers",
+      getPartialMessage: count => `Executing ${count} selected transfers`,
+    });
     this.setState({ showExecutionOptionsModal: false });
   }
 
   deploySelectedTransfers(fields: Field[], uploadedScripts: InstanceScript[]) {
-    notificationStore.alert("Creating deployments from selected transfers");
     this.deploy(fields, uploadedScripts);
     this.setState({ showCreateDeploymentsModal: false, modalIsOpen: false });
   }
 
   async deploy(fields: Field[], uploadedScripts: InstanceScript[]) {
-    await Promise.all(
-      this.state.selectedTransfers.map(transfer =>
+    const allCreated = await alertBulkAction({
+      requests: this.state.selectedTransfers.map(transfer =>
         deploymentStore.deployTransfer({
           transferId: transfer.id,
           fields,
@@ -183,12 +187,14 @@ class TransfersPage extends React.Component<Props, State> {
             transfer.instance_osmorphing_minion_pool_mappings || {},
         }),
       ),
-    );
-    notificationStore.alert(
-      "Deployments successfully created from transfers.",
-      "success",
-    );
-    this.props.onNavigate("/deployments");
+      message: "Deployments successfully created from transfers.",
+      getPartialMessage: count =>
+        `Created ${count} deployments from selected transfers`,
+      level: "success",
+    });
+    if (allCreated) {
+      this.props.onNavigate("/deployments");
+    }
   }
 
   handleShowDeleteTransfers() {
@@ -197,14 +203,18 @@ class TransfersPage extends React.Component<Props, State> {
   }
 
   deleteTransfersDisks(transfers: TransferItem[]) {
-    transfers.forEach(transfer => {
-      transferStore.deleteDisks(transfer.id);
+    alertBulkAction({
+      requests: transfers.map(transfer =>
+        transferStore.deleteDisks(transfer.id),
+      ),
+      message: "Deleting selected transfers' disks",
+      getPartialMessage: count =>
+        `Deleting the disks of ${count} selected transfers`,
     });
     this.setState({
       showDeleteDisksModal: false,
       showDeleteTransfersModal: false,
     });
-    notificationStore.alert("Deleting selected transfers' disks");
   }
 
   cancelExecutions() {
